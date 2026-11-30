@@ -54,3 +54,17 @@ export function archiveDurationLabel(minutes: number | null): string {
 export function archiveAreaLabel(areaM2: number | null): string {
   return areaM2 === null ? '—' : cleanAreaLabel(areaM2 * 1_000_000);
 }
+
+/**
+ * The archive's name for each photo it lists, by photo id. The runs come newest first, so the newest
+ * name of a photo wins; a photo without a name is left out.
+ */
+export function archivePhotoNames(runs: ArchiveRun[]): Map<string, string> {
+  const names = new Map<string, string>();
+  for (const run of runs) {
+    for (const photo of run.photos) {
+      if (photo.name && !names.has(photo.id)) names.set(photo.id, photo.name);
+    }
+  }
+  return names;
+}
