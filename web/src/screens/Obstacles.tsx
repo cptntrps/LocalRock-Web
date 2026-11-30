@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { ObstaclePhotoDto, PatrolThumbnailDto } from '../../../shared/api';
 import { confidencePercent, obstacleType, type MapObstacle, type PatrolPoint } from '../../../shared/obstacles';
-import { call } from '../api';
+import { ApiError, call, getBlob } from '../api';
+import { archiveNameOf } from '../archiveNames';
+import { useStore } from '../store';
 import type { MapViewApi } from '../map/MapView';
 import { Modal, Spinner } from '../ui';
 
@@ -65,20 +67,48 @@ export function ObstacleDialog({ duid, obstacle, onClose }: { duid: string; obst
   const [photo, setPhoto] = useState<ObstaclePhotoDto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  // With an archive: its name for this photo, and its kept copy when the robot no longer sends the photo.
+  const hasArchive = useStore((s) => s.app?.hasArchive === true);
+  const [archiveName, setArchiveName] = useState<string | null>(null);
+  const [kept, setKept] = useState<string | null>(null);
   useEffect(() => {
     if (!obstacle.photoId) return;
-    call<ObstaclePhotoDto>(duid, 'fetchObstaclePhoto', { photoId: obstacle.photoId }).then(setPhoto).catch((e: Error) => setError(e.message || "The robot didn't send the photo"));
-  }, [duid, obstacle.photoId]);
+    const id = obstacle.photoId;
+    let live = true;
+    let keptSrc: string | null = null;
+    setPhoto(null); setError(null); setKept(null); setArchiveName(null);
+    if (hasArchive) archiveNameOf(id).then((name) => { if (live) setArchiveName(name); }, () => { /* the sheet works without the name */ });
+    call<ObstaclePhotoDto>(duid, 'fetchObstaclePhoto', { photoId: id }).then((p) => { if (live) setPhoto(p); }).catch(async (e: Error) => {
+      const robotSaid = e.message || "The robot didn't send the photo";
+      if (!hasArchive) { if (live) setError(robotSaid); return; }
+      try {
+        const blob = await getBlob(`/api/archive/photo/${encodeURIComponent(id)}`);
+        if (!live) return;
+        keptSrc = URL.createObjectURL(blob);
+        setKept(keptSrc);
+      } catch (a) {
+        if (live) setError(a instanceof ApiError && a.status === 404 ? robotSaid : `${robotSaid} The archive did not answer either.`);
+      }
+    });
+    return () => { live = false; if (keptSrc) URL.revokeObjectURL(keptSrc); };
+  }, [duid, obstacle.photoId, hasArchive]);
   const type = obstacleType(obstacle.type);
   const conf = confidencePercent(obstacle);
   return (
     <Modal title={type.name} onClose={onClose} footer={<button type="button" className="btn secondary" onClick={onClose}>Close</button>}>
       <div className="col">
         <p className="small">{type.description}</p>
+        {archiveName && <span className="small">Name in the archive: <strong>{archiveName}</strong></span>}
         {conf !== null && <span className="muted small">Confidence:{conf}%</span>}
         {obstacle.ignored && <span className="muted small">You told the robot to stop avoiding this.</span>}
         {!obstacle.photoId ? <span className="muted small">The robot kept no photo of this obstacle.</span>
           : error ? <span className="error-text small">{error}</span>
+            : kept ? (
+              <div className="col">
+                <img src={kept} alt={archiveName ?? type.name} style={{ maxWidth: '100%', borderRadius: 8, display: 'block' }} />
+                <span className="muted small">The robot no longer has this photo. This is the copy the archive kept.</span>
+              </div>
+            )
             : !photo ? <div className="row"><Spinner /><span>Getting the photo from the robot...</span></div>
               : (
                 <div style={{ position: 'relative', width: '100%', aspectRatio: size ? `${size.w} / ${size.h}` : '4 / 3', borderRadius: 8, overflow: 'hidden' }}>

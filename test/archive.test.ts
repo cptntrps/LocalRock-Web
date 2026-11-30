@@ -8,7 +8,7 @@ import {
   ARCHIVE_MAX_BYTES, ARCHIVE_TIMEOUT_MS, Archive, ArchiveError, archivePhotoId, archiveRunId, normaliseArchiveRun, normaliseArchiveRuns, parseArchiveUrl,
 } from '../server/archive.js';
 import { UserError } from '../server/vacuum/errors.js';
-import { archiveAreaLabel, archiveDurationLabel, archiveRunMatches } from '../shared/archive.js';
+import { archiveAreaLabel, archiveDurationLabel, archivePhotoNames, archiveRunMatches } from '../shared/archive.js';
 import { ARCHIVE_FIXTURE as FX, archiveFixtureBody, startArchiveStandIn, type ArchiveStandIn } from '../sim/archive.js';
 
 /* The optional archive: the checks on ids, the run list, the limits on what is relayed, and the routes. */
@@ -486,5 +486,23 @@ describe('archive routes behind the page password', () => {
     expect(login.status).toBe(200);
     const cookie = login.headers.get('set-cookie')!.split(';')[0]!;
     for (const path of ARCHIVE_PATHS) expect((await fetch(`${web.base}${path}`, { headers: { Cookie: cookie } })).status, path).toBe(200);
+  });
+});
+
+describe('archive photo names', () => {
+  const run = (key: string, beginMs: number, photos: Array<{ id: string; name: string | null }>) => ({
+    run: key, beginMs, minutes: null, areaM2: null, rooms: [], result: null, fullClean: false, obstaclesAvoided: null, error: null, photos, hasMap: false,
+  });
+
+  it('gives the newest name of each photo and leaves out photos without a name', () => {
+    const names = archivePhotoNames([
+      run('2026-03-02T083000Z', 2, [{ id: 'photoAAAA0001', name: 'power cable' }, { id: 'photoBBBB0002', name: null }]),
+      run('2026-03-01T083000Z', 1, [{ id: 'photoAAAA0001', name: 'cable' }, { id: 'photoCCCC0003', name: 'shoe' }]),
+    ]);
+    expect([...names.entries()]).toEqual([['photoAAAA0001', 'power cable'], ['photoCCCC0003', 'shoe']]);
+  });
+
+  it('is empty for an archive without photos', () => {
+    expect(archivePhotoNames([run('2026-03-01T083000Z', 1, [])]).size).toBe(0);
   });
 });
