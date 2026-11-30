@@ -24,6 +24,10 @@ export const appStart = (s: VacuumSession) => s.sendCommand('app_start');
 export const appPause = (s: VacuumSession) => s.sendCommand('app_pause');
 export const appStop = (s: VacuumSession) => s.sendCommand('app_stop');
 export const appCharge = (s: VacuumSession) => s.sendCommand('app_charge');
+/** What the official app sends for Skip during a room clean; without `source` a Saros 10R answers -10007 invalid params. */
+export const skipCurrentCleaningAreaParams = (): JsonValue => ({ source: 2 });
+/** Leave the room being cleaned and go on with the next room of the task. */
+export const appSkipCurrentCleaningArea = (s: VacuumSession) => s.sendCommand('app_skip_current_cleaning_area', skipCurrentCleaningAreaParams());
 export const getRoomMapping = (s: VacuumSession) => s.sendCommand('get_room_mapping');
 export const getStatusRaw = (s: VacuumSession, timeoutMs?: number) =>
   s.sendCommand('get_status', [], timeoutMs ? { timeoutMs } : {});

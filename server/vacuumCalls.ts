@@ -44,6 +44,7 @@ export const CALLS: Record<string, Call> = {
   pause: action((repo) => repo.pause()),
   resume: action((repo) => repo.resume()),
   stop: action((repo) => repo.stop()),
+  skipRoom: action((repo) => repo.skipRoom()),
   dock: action((repo) => repo.dock()),
 
   setFanPower: action((repo, a) => repo.setFanPower(oneOf(a['level'], 'suction', FAN_LEVELS))),

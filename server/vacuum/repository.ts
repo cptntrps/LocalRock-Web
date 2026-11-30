@@ -757,6 +757,8 @@ export class VacuumRepository extends EventEmitter {
   pause = () => C.appPause(this.deps.session).then((r) => { C.requireOk(r, 'app_pause'); });
   stop = () => C.appStop(this.deps.session).then((r) => { C.requireOk(r, 'app_stop'); });
   dock = () => C.appCharge(this.deps.session).then((r) => { C.requireOk(r, 'app_charge'); });
+  /** Skip the room being cleaned; the robot goes on with the next room of the task. */
+  skipRoom = () => C.appSkipCurrentCleaningArea(this.deps.session).then((r) => { C.requireOk(r, 'app_skip_current_cleaning_area'); });
 
   /** Resume the robot's own paused task: a full clean, a zone clean or a room clean (app 1.4.0). */
   async resume(): Promise<void> {

@@ -3,7 +3,7 @@ import {
   cleanSequenceFor, customizeCleanModeData, encodeCarpetAreaParams, encodeGroundMaterialParams, encodeNameMultiMapParams,
   encodeThresholdParams, labStatusData, mergeSegmentData, nameSegmentData, parseCleanSequence, parseCustomizeCleanMode,
   parseSegmentRenumbering, roomCleanModesStored, saveMapData, sendDataCommand, splitLineAttempts, splitSegmentData,
-  withRetry, SPLIT_FAILED_CODE, PARAM_FORMAT_REFUSED_CODE,
+  withRetry, SPLIT_FAILED_CODE, PARAM_FORMAT_REFUSED_CODE, skipCurrentCleaningAreaParams,
 } from '../server/vacuum/commands.js';
 import { MapEditError, RobotSilentError } from '../server/vacuum/errors.js';
 import { writeJson, type JsonValue } from '../server/protocol/json.js';
@@ -208,5 +208,12 @@ describe('cleaning order and per-room settings', () => {
     expect(isWaterSlideSupported('00000048009EFFFE')).toBe(false);
     expect(isSmartPlanSupported('0080000000000000')).toBe(true);
     expect(isSmartPlanSupported(null)).toBe(false);
+  });
+});
+
+describe('skip the room being cleaned', () => {
+  it('sends the source the official app sends', () => {
+    // app_skip_current_cleaning_area: {"source": 2} is accepted by a Saros 10R; no params is -10007 invalid params.
+    expect(j(skipCurrentCleaningAreaParams())).toBe('{"source":2}');
   });
 });

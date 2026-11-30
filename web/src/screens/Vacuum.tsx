@@ -109,6 +109,9 @@ export function VacuumWorkspace({ duid, tab, tool }: { duid: string; tab: VacTab
             <button type="button" className="btn" disabled={busy} onClick={primary} title={`${action === 'pause' ? 'Pause' : action === 'resume' ? 'Resume' : 'Clean the whole home'} (C)`}>
               <Icon name={action === 'pause' ? 'pause' : 'play'} />{action === 'pause' ? 'Pause' : action === 'resume' ? 'Resume' : 'Full clean'}
             </button>
+            {s.state === State.SEGMENT_CLEANING && (
+              <button type="button" className="btn secondary" disabled={busy} onClick={() => void run('skipRoom', {}, 'Skipping this room')} title="Leave this room and clean the next one"><Icon name="skip" />Skip room</button>
+            )}
             {(cleaning || paused) && (
               <button type="button" className="btn secondary" disabled={busy} onClick={() => { setSessionRooms([]); void run('stop'); }}><Icon name="stop" />Stop</button>
             )}

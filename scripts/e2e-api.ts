@@ -281,6 +281,7 @@ async function main() {
   check((await call(S8, 'cleanRooms', { rooms: [22, 17], repeat: 1 })).ok, 'room clean started');
   await until('cleaning', () => snapshots.get(S8)?.status.state === 18);
   check(snapshots.get(S8)!.status.state === 18, 'robot reports room cleaning');
+  check((await call(S8, 'skipRoom')).ok, 'room skipped');
   const busyEdit = await call(S8, 'saveMapEdits', { noGoZones: [], walls: [], carpets: [], thresholds: [] });
   check(!busyEdit.ok && /busy/.test(busyEdit.error ?? ''), 'map edit refused while cleaning');
   check((await call(S8, 'pause')).ok, 'paused');

@@ -316,6 +316,10 @@ export class SimRobot {
       case 'app_segment_clean': this.startCleaning(18); return respond(ok);
       case 'app_zoned_clean': this.startCleaning(17); return respond(ok);
       case 'app_pause': this.setState(10); return respond(ok);
+      case 'app_skip_current_cleaning_area':
+        // A Saros 10R answers ok with {"source": 2}, also while docked, and -10007 without params.
+        if ((p0 as Record<string, unknown> | undefined)?.['source'] === undefined) return respond({ error: { code: -10007, message: 'invalid params' } });
+        return respond(ok);
       case 'app_stop': this.setState(3, { in_cleaning: 0 }); return respond(ok);
       case 'app_charge': this.returnAt = Date.now() + 6_000; this.setState(6); return respond(ok);
       case 'app_goto_target': this.setState(16); setTimeout(() => this.setState(3), 4_000); return respond(ok);

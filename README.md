@@ -49,7 +49,8 @@ Everything the app does, laid out for a desktop browser:
   Curv 2 Flow), the map is drawn from its cells instead
 - Keyboard shortcuts: C clean / pause / resume, D dock, R refresh the map, 1-3 map tools, Esc to
   clear, Delete to remove a shape in the editor, ? for the list
-- Clean, clean picked rooms in the order picked, pause, resume, stop, return to dock
+- Clean, clean picked rooms in the order picked, pause, resume, stop, return to dock; during a room
+  clean, skip the room being cleaned and go on with the next one
 - Cleaning mode: SmartPlan, manual (suction, water, route, cleaning count) and per-room settings
 - Default cleaning order for a full clean
 - Zone clean (up to 10 zones, 1-3 passes), Pin & Go, remote control (buttons or arrow keys)
