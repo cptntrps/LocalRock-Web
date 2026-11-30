@@ -59,6 +59,13 @@ async function main() {
   });
   check(rebindStatus === 421, 'unknown Host header is refused (DNS rebinding)');
 
+  // No LOCALROCK_ARCHIVE_URL here: the optional archive is off and its addresses do not exist
+  // (scripts/e2e-archive.ts checks it switched on).
+  const fresh0 = await api('/api/state');
+  check(fresh0.result?.app?.hasArchive === false, 'no archive unless LOCALROCK_ARCHIVE_URL is set');
+  const archiveOff = await Promise.all(['/api/archive/runs', '/api/archive/map/2026-03-14T083000Z.png', '/api/archive/photo/simPhotoCable001'].map((p) => fetch(`${BASE}${p}`)));
+  check(archiveOff.every((r) => r.status === 404), 'archive addresses answer 404 without an archive');
+
   check((await api('/api/server', { url: 'ftp://x' })).ok === false, 'bad server address rejected');
   check((await api('/api/server', { url: 'https://127.0.0.1:8443', allowSelfSigned: true })).ok, 'server address saved');
   const bad = await api('/api/login', { email: 'me@example.com', code: '000000' });

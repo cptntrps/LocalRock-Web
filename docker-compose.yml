@@ -13,6 +13,8 @@ services:
       # Set it in a .env file next to this file: LOCALROCK_PASSWORD=choose-a-long-password
       LOCALROCK_PASSWORD: ${LOCALROCK_PASSWORD:?Set LOCALROCK_PASSWORD in .env}
       LOCALROCK_DEBUG: ${LOCALROCK_DEBUG:-}
+      # Optional archive service for the History tab (see README, "Archive"). Empty leaves it off.
+      LOCALROCK_ARCHIVE_URL: ${LOCALROCK_ARCHIVE_URL:-}
       # The user the server runs as, and who owns the data folder (default 1000). Set these when you
       # mount a host folder that should keep its owner, e.g. PUID=1026 and PGID=100 on a Synology.
       PUID: ${PUID:-1000}

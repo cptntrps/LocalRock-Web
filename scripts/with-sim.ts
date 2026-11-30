@@ -9,6 +9,9 @@ import { fileURLToPath } from 'node:url';
  * against them, then stops both.
  *   npx tsx scripts/with-sim.ts scripts/e2e-api.ts
  *   npx tsx scripts/with-sim.ts scripts/screens.ts        (needs "npm run build" first)
+ * The server gets this command's environment, so the optional archive is checked with
+ *   LOCALROCK_ARCHIVE_URL=http://127.0.0.1:8577 npx tsx scripts/with-sim.ts scripts/e2e-archive.ts
+ * (the simulator serves a stand-in archive on that port).
  */
 
 const root = fileURLToPath(new URL('..', import.meta.url));

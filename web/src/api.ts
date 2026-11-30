@@ -24,6 +24,13 @@ export async function get<T>(path: string): Promise<T> {
   return handle<T>(await fetch(path, { credentials: 'same-origin' }));
 }
 
+/** A binary answer, such as an image. A refusal throws an ApiError with the server's reason and status. */
+export async function getBlob(path: string): Promise<Blob> {
+  const res = await fetch(path, { credentials: 'same-origin' });
+  if (!res.ok) return handle<never>(res);
+  return res.blob();
+}
+
 export async function post<T = null>(path: string, body: unknown = {}): Promise<T> {
   return handle<T>(await fetch(path, {
     method: 'POST',

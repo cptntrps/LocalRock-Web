@@ -6,6 +6,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { ClientMessage, ServerMessage } from '../shared/api.js';
 import { App, toMapDto } from './app.js';
+import { Archive, ArchiveError, type ArchiveImage } from './archive.js';
 import { config, isLoopbackHost } from './config.js';
 import { log } from './log.js';
 import { CAMERA_NAME_LIMIT, SUPPORTED_TIMEZONES, sanitizeStackServer } from './onboarding/packets.js';
@@ -72,6 +73,7 @@ function sameOrigin(req: IncomingMessage): boolean {
 }
 
 function errorStatus(e: unknown): number {
+  if (e instanceof ArchiveError) return e.status;
   if (e instanceof UserError || e instanceof RobotCommandError) return 400;
   if (e instanceof RobotTimeoutError || e instanceof RobotSilentError) return 504;
   return 500;
@@ -211,6 +213,15 @@ export function createHttp(app: App) {
     await app.onboarding.send(str(b['ssid'], 'Wi-Fi name', 64), str(b['password'], 'Wi-Fi password', 128), tz, hotspot);
   }));
   web.post('/api/onboarding/cancel', wrap(async () => { app.onboarding.cancel(); }));
+
+  // ---- Archive (only with LOCALROCK_ARCHIVE_URL; without it these addresses are not found) ----
+  if (config.archiveUrl) {
+    const archive = new Archive(config.archiveUrl, config.ca ? { ca: config.ca } : {});
+    const sendImage = (res: Response, image: ArchiveImage) => { res.status(200).type(image.type).send(image.body); };
+    web.get('/api/archive/runs', wrap(async () => archive.runs()));
+    web.get('/api/archive/map/:run.png', wrap(async (req, res) => { sendImage(res, await archive.map(req.params['run'])); }));
+    web.get('/api/archive/photo/:id', wrap(async (req, res) => { sendImage(res, await archive.photo(req.params['id'])); }));
+  }
 
   web.use('/api', (_req, res) => { res.status(404).json({ ok: false, error: 'Not found' }); });
 

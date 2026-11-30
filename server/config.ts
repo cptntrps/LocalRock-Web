@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArchiveUrl } from './archive.js';
 
 /* Runtime configuration, from environment variables. */
 
@@ -40,6 +41,8 @@ export const config = {
   webDir: resolve(root, env('LOCALROCK_WEB_DIR') ?? 'dist/web'),
   /** Extra host names the page may be opened under (comma separated), besides localhost and HOST. */
   allowedHosts: (env('LOCALROCK_ALLOWED_HOSTS') ?? '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean),
+  /** Base address of the optional archive service (every run, its map and photos); null leaves the feature off. */
+  archiveUrl: parseArchiveUrl(env('LOCALROCK_ARCHIVE_URL')),
 };
 
 export function isLoopbackHost(h: string): boolean {

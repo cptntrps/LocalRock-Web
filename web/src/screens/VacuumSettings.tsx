@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { CONSUMABLE_LIFETIME_RUNS, CONSUMABLE_LIFETIME_S, describeError, isDockedAndIdle, percentLeft } from '../../../shared/codes';
 import { DockCapabilities, WASH_WATER_TEMPERATURES, dryTimeLabel, labelFor, washFrequencyLabel } from '../../../shared/dock';
 import { choiceLabelFor, featureDef, featureEnabled, type FeatureSection } from '../../../shared/features';
@@ -11,6 +11,7 @@ import {
 import { call } from '../api';
 import { MapView } from '../map/MapView';
 import { PatrolPointList, drawPatrolPoints } from './Obstacles';
+import { ArchiveHistory, HISTORY_SOURCES, useHistorySource } from './Archive';
 import { decodeMap, useStore } from '../store';
 import type { MapRoom } from '../../../shared/map';
 import { Icon, type IconName } from '../icons';
@@ -29,6 +30,15 @@ type Actions = ReturnType<typeof useRobotActions>;
 // ---- History ----------------------------------------------------------------------------------
 
 export function HistoryTab({ snap, actions }: { snap: VacuumSnapshot; actions: Actions }) {
+  // With an archive service set up, History offers it beside the robot's own list; without one nothing changes.
+  const hasArchive = useStore((s) => s.app?.hasArchive === true);
+  const [source, setSource] = useHistorySource();
+  const switcher = hasArchive ? <Segmented label="History source" options={HISTORY_SOURCES} value={source} onChange={setSource} /> : null;
+  if (hasArchive && source === 'archive') return <ArchiveHistory switcher={switcher} />;
+  return <RobotHistory snap={snap} actions={actions} switcher={switcher} />;
+}
+
+function RobotHistory({ snap, actions, switcher }: { snap: VacuumSnapshot; actions: Actions; switcher: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<'clean' | 'cruise'>('clean');
   const [open, setOpen] = useState<CleanRecord | null>(null);
@@ -47,6 +57,7 @@ export function HistoryTab({ snap, actions }: { snap: VacuumSnapshot; actions: A
     <div className="tab-page">
       <div className="tab-page-head">
         <h2 className="grow">History</h2>
+        {switcher}
         <button type="button" className="btn secondary sm" disabled={loading} onClick={() => void load()}>{loading ? <span className="spinner" /> : <Icon name="refresh" />}Refresh</button>
       </div>
       {summary && (
