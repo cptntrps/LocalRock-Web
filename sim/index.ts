@@ -12,6 +12,7 @@ import { aesCbcEncrypt, randomHex } from '../server/protocol/crypto.js';
 import { hawkMac } from '../server/protocol/hawk.js';
 import { deriveMqttCreds, type Rriot } from '../server/protocol/mqttCreds.js';
 import { SimRobot, type RobotConfig } from './robot.js';
+import { startArchiveStandIn } from './archive.js';
 
 /*
  * Development simulator: a stand-in local_roborock_server (HTTPS API with Hawk checks, admin API),
@@ -22,6 +23,7 @@ import { SimRobot, type RobotConfig } from './robot.js';
 
 const HTTPS_PORT = Number(process.env['SIM_HTTPS_PORT'] ?? 8443);
 const MQTT_PORT = Number(process.env['SIM_MQTT_PORT'] ?? 18830);
+const ARCHIVE_PORT = Number(process.env['SIM_ARCHIVE_PORT'] ?? 8577);
 const LOGIN_CODE = '123456';
 const ADMIN_PASSWORD = 'admin';
 const HOME_ID = 4242;
@@ -437,8 +439,12 @@ for (const robot of robots) {
 }
 setInterval(() => robots.forEach((r) => r.tick()), 1_000);
 
+// A stand-in archive service, for a LocalRock Web started with LOCALROCK_ARCHIVE_URL.
+const archive = await startArchiveStandIn(ARCHIVE_PORT);
+
 console.log(`LocalRock simulator running.
   Server address  https://127.0.0.1:${HTTPS_PORT}  (turn on "Allow self-signed certificates")
   Login           any email, login code ${LOGIN_CODE}
   Admin password  ${ADMIN_PASSWORD}  (Add vacuum)
-  MQTT broker     mqtt://127.0.0.1:${MQTT_PORT}`);
+  MQTT broker     mqtt://127.0.0.1:${MQTT_PORT}
+  Archive         ${archive.url}  (optional: start LocalRock Web with LOCALROCK_ARCHIVE_URL set to it)`);

@@ -224,6 +224,8 @@ export interface AppState {
   notify: { enabled: boolean; errors: boolean; finished: boolean; dock: boolean };
   hasAdminPassword: boolean;
   homeName: string | null;
+  /** An archive service is set up (LOCALROCK_ARCHIVE_URL), so History offers it. The address itself stays on the server. */
+  hasArchive: boolean;
 }
 
 export interface RobotAlert {

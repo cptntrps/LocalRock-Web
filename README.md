@@ -84,6 +84,8 @@ Everything the app does, laid out for a desktop browser:
   photos, Find my pet, Matter setup code, Voice Assistant (switch, language packs, chat history)
 - History the way the official app shows it: each run's map, result, tags and timeline, plus a Cruise
   tab with each cruise point's photos
+- Optional: History can also show an archive service that keeps every run, its map and its obstacle
+  photos with a name for each (off unless `LOCALROCK_ARCHIVE_URL` is set; see [Archive](#archive))
 - Firmware updates through the server; offline robots show when and where they were last seen, and a
   robot the server never heard from shows as Not paired yet
 - Silent re-login when the server expires the session, MQTT reconnect with backoff
@@ -131,6 +133,7 @@ Environment variables, all optional:
 | `LOCALROCK_DATA_DIR` | `data` | Where settings and the session are stored |
 | `LOCALROCK_ALLOWED_HOSTS` | none | Extra host names for the page while bound to loopback (for a reverse proxy) |
 | `LOCALROCK_DEBUG` | none | `1` logs every robot command |
+| `LOCALROCK_ARCHIVE_URL` | none | Base address of an archive service for the History tab, for example `http://archive.example:8577`. Unset or empty leaves the feature off. See [Archive](#archive). |
 
 ### Using it from your phone or another computer
 
@@ -154,6 +157,61 @@ If your server uses a certificate this computer does not trust (self-signed or f
 either point `LOCALROCK_CA_FILE` at the CA certificate (preferred), or turn on "Allow self-signed
 certificates" on the server address screen. The latter turns off certificate checking for the
 server's HTTPS and MQTT.
+
+### Archive
+
+The robot keeps only its last 20 runs, and drops obstacle photos after a while. If you run a service
+that stores them for longer, LocalRock Web can show it: set `LOCALROCK_ARCHIVE_URL` to its base
+address. The History tab then gets a **Robot / Archive** switch (Robot stays the default; the choice
+is kept per browser). Archive lists every stored run, newest first, with a filter (All, Whole house,
+With a fault), and a run opens with its map, its summary, the fault text if it had one, and the
+photos of the objects the robot met, each with its name. Without the variable nothing changes: no
+switch, and the `/api/archive/...` addresses do not exist.
+
+LocalRock Web does not include such a service. Any service works that answers these three plain
+HTTP GET requests, without authentication (keep it on a private address):
+
+- `GET {base}/history.json` answers the run list, newest first:
+
+  ```json
+  {
+    "count": 70,
+    "with_map": 66,
+    "runs": [
+      {
+        "run": "2026-03-14T083000Z",
+        "begin_at": "2026-03-14T09:30:00+01:00",
+        "minutes": 58.4,
+        "area_m2": 37.52,
+        "rooms_visited": "Kitchen, Living room",
+        "why_finished": "Finished cleaning",
+        "full_clean": false,
+        "obstacles_avoided": 31,
+        "error": null,
+        "photos": [{ "id": "a1B2c3D4e5F6g7H8", "name": "power cable" }],
+        "map": "/history/map/2026-03-14T083000Z.png"
+      }
+    ]
+  }
+  ```
+
+  `run` is the key of the run and always has the form `YYYY-MM-DDTHHMMSSZ`. `begin_at` is ISO 8601
+  with a UTC offset. `rooms_visited` is a comma list, or null. `full_clean` marks a whole-house run.
+  `error` is null, or a short fault text. A photo's `id` is 8 to 40 letters and digits, its `name` a
+  text or null. `map` is null for a run without a map. On a failure the service answers 502 with
+  `{"error": "..."}`.
+- `GET {base}/history/map/<run>.png` answers that run's map as a PNG, or 404.
+- `GET {base}/photo/<id>` answers the photo (`image/jpeg` or `image/png`), or 404 once it is gone.
+
+The browser never talks to the archive. The server fetches from it and relays the answer through
+`GET /api/archive/runs`, `/api/archive/map/<run>.png` and `/api/archive/photo/<id>`, behind the page
+password like every other address. It checks a run key and a photo id against the forms above
+before it builds an address, follows no redirect, relays only PNG and JPEG images of up to 8 MB,
+and waits at most 10 seconds. The run list is checked field by field: an entry without a valid `run`
+and `begin_at` is left out (the page says how many), other fields are turned into the expected type
+or left empty. When the archive is down or answers something else, the page shows the error; it
+does not show an empty list. The archive is one list for the whole installation, so every robot's
+History tab shows the same runs. `LOCALROCK_CA_FILE` also applies to an `https://` archive.
 
 ## Run with Docker
 
@@ -191,6 +249,7 @@ listens on all interfaces, so the password is required; compose refuses to start
   it belong to user 1000 on start. To keep a different owner, set `PUID` and `PGID` to that user's
   and group's ids (for example `-e PUID=1026 -e PGID=100` on a Synology).
 - Set `LOCALROCK_PORT` in `.env` to publish another port.
+- Set `LOCALROCK_ARCHIVE_URL` in `.env` to show an [archive](#archive) in the History tab.
 - To trust your own CA, put `ca.pem` next to `docker-compose.yml` and uncomment the two
   `LOCALROCK_CA_FILE` lines in it (with `docker run`: add `-v ./ca.pem:/certs/ca.pem:ro` and
   `-e LOCALROCK_CA_FILE=/certs/ca.pem`).
@@ -219,6 +278,10 @@ In another terminal run `npm start` (or `npm run dev`), open the page and use:
 - Any email, login code `123456`
 - Admin password `admin` (Add vacuum)
 
+The simulator also serves a stand-in [archive](#archive) on `http://127.0.0.1:8577` (134 runs,
+some with a fault, one without a map, one photo that is gone). Start LocalRock Web with
+`LOCALROCK_ARCHIVE_URL=http://127.0.0.1:8577` to see the Archive view in the History tab.
+
 ## Development
 
 ```bash
@@ -237,6 +300,17 @@ USE_BUILD=1 npx tsx scripts/with-sim.ts scripts/screens.ts     # clicks through 
 
 `scripts/screens.ts` needs Google Chrome; set `CHROME` to its path if it is not in the default place.
 
+The optional [archive](#archive) has its own two checks, with the variable set for the server they start:
+
+```bash
+LOCALROCK_ARCHIVE_URL=http://127.0.0.1:8577 npx tsx scripts/with-sim.ts scripts/e2e-archive.ts                   # the archive addresses through the API
+LOCALROCK_ARCHIVE_URL=http://127.0.0.1:8577 USE_BUILD=1 npx tsx scripts/with-sim.ts scripts/screens-archive.ts   # History > Archive in Chrome
+```
+
+In a container, `scripts/screens-archive.ts` takes extra browser arguments from `CHROME_ARGS`
+(for example `CHROME_ARGS=--no-sandbox`). With `ARCHIVE_DOWN=1` and `LOCALROCK_ARCHIVE_URL` set to
+an address where nothing listens, it checks that the page shows the failure.
+
 ### Layout
 
 ```
@@ -247,6 +321,7 @@ server/            Node server
   net/             HTTPS client for local_roborock_server, MQTT link
   onboarding/      Wi-Fi pairing packets and flow
   app.ts           sign-in, devices, robots, alerts
+  archive.ts       the optional archive: checks on what it sends, and the relay
   http.ts          HTTP API, WebSocket, page password, cross-site protections
 shared/            types and rules used by both the server and the page
 web/src/           the page (React)
@@ -263,7 +338,8 @@ scripts/           end-to-end checks
 - By default the page is only reachable from this computer. State-changing requests must be JSON
   from the same origin, the WebSocket checks its origin, and unknown host names are refused, so
   other web sites open in your browser can't drive the robot.
-- Nothing is sent anywhere except your local_roborock_server and its MQTT broker.
+- Nothing is sent anywhere except your local_roborock_server and its MQTT broker, and, if you set
+  `LOCALROCK_ARCHIVE_URL`, plain GET requests to that archive service.
 
 ## Status
 

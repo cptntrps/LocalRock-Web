@@ -114,6 +114,7 @@ export class App extends EventEmitter {
       notify: { ...s.notify },
       hasAdminPassword: s.adminPassword !== null,
       homeName: this.home?.name ?? null,
+      hasArchive: config.archiveUrl !== null,
     };
   }
 
